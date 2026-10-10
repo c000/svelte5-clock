@@ -33,13 +33,16 @@
     }
 
     // 目盛り：最小5分。長さで階層を表す（6時間 > 1時間 > 30分 > 15分 > 5分）。
-    // 1時間・6時間の目盛りは針の先端と同じ幅にして、針が重なったときに一致を見やすくする。
-    // 30分以下の補助目盛りは細くする
+    // 1時間の目盛りは針の先端と同じ幅にして、針が重なったときに一致を見やすくする。
+    // 30分以下の補助目盛りは細くする。6時間（0・6・12・18時）は中央の黒い塗装の縁まで伸ばして十字にし、
+    // 目が悪くてもぼやけて残る基準線にする（十字は別の path、CROSS_COLOR）
     const SCALE_R = 28.4;
+    // 中央の黒い塗装（前面ガラス）の半径
+    const PAINT_R = 5.5;
     const MAIN_W = 0.5;
     const SUB_W = 0.1;
     const tickLen = (i: number) =>
-        i % 72 === 0 ? 4.2 : i % 12 === 0 ? 3 : i % 6 === 0 ? 1.8 : i % 3 === 0 ? 1.4 : 1;
+        i % 12 === 0 ? 3 : i % 6 === 0 ? 1.8 : i % 3 === 0 ? 1.4 : 1;
     const tickPath = (filter: (i: number) => boolean) =>
         Array.from({ length: 24 * 12 }, (_, i) => i)
             .filter(filter)
@@ -47,6 +50,14 @@
             .join(' ');
     const subTicks = tickPath((i) => i % 12 !== 0);
     const mainTicks = tickPath((i) => i % 12 === 0);
+
+    // 十字：1時間の目盛りの内端から中央の黒い塗装の縁まで。
+    // 白い針と重なっても針が見分けられるよう、目盛りより暗いグレーにする
+    const CROSS_COLOR = '#6e6e6e';
+    const cross = [0, 90, 180, 270]
+        .map((deg) => `M${polar(SCALE_R - tickLen(0), deg)} L${polar(PAINT_R, deg)}`)
+        .join(' ');
+
 
     // 針：根元から半径18まで細り、その先は目盛りと同じ幅 MAIN_W のまっすぐな棒。
     // 先端は頂角60°でとがらせ、最も短い5分の目盛りの内端にちょうど触れるところまで届かせる
@@ -61,7 +72,7 @@
     const NEEDLE_THICK = { dx: 0.12, dy: 0.18 };
 
     // 夜間帯（18時〜6時）：二重の弧の間を斜線で埋める
-    // 6時間の目盛り（内端は半径24.2）から1空けて内側に置く
+    // 1時間の目盛り（内端は半径25.4）から少し空けて内側に置く。十字の線は帯を横切る
     const BAND_IN = 22;
     const BAND_OUT = 23.2;
     const nightBand = [
@@ -106,6 +117,7 @@
         <g class="print">
             <path d={subTicks} stroke-width={SUB_W} />
             <path d={mainTicks} stroke-width={MAIN_W} />
+            <path d={cross} stroke-width={MAIN_W} stroke={CROSS_COLOR} />
             <path d={nightBand} stroke-width={SUB_W} opacity="0.7" />
         </g>
 
@@ -113,7 +125,7 @@
             黒い塗装の影は文字盤に落ちる。針はその上を通るので、針より先に描く。
             針の影（ずれ小）と塗装の影（ずれ大）の差で、塗装が針より手前のガラス面にあることを見せる
         -->
-        <circle cx="0.8" cy="1.3" r="5.5" fill="#000" opacity="0.6" filter="url(#paintShadow)" />
+        <circle cx="0.8" cy="1.3" r={PAINT_R} fill="#000" opacity="0.6" filter="url(#paintShadow)" />
 
         <!--
             針：電車の速度計にならい、まっすぐな細い棒。尾は出さない。
@@ -136,7 +148,7 @@
             前面ガラス：電車の速度計のように、中央は裏から黒く塗って針の軸を隠す。
             塗装自体は陰影のない平らな黒。影は上で文字盤に落としている
         -->
-        <circle r="5.5" fill="#050505" />
+        <circle r={PAINT_R} fill="#050505" />
     </svg>
 </div>
 
