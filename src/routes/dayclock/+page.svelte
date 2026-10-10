@@ -55,6 +55,11 @@
     const NEEDLE_SHAFT = round(NEEDLE_TIP - h / Math.tan((30 * Math.PI) / 180));
     const needle = `M0.45,0 L${h},-18 L${h},-${NEEDLE_SHAFT} L0,-${NEEDLE_TIP} L-${h},-${NEEDLE_SHAFT} L-${h},-18 L-0.45,0 Z`;
 
+
+    // 針は厚みのある平板。左上からの光で、右下側に板の側面が細く見える。
+    // 側面は上面を右下へ少しずらした暗い色の同じ形で表す（ずれは画面上の向きで固定）
+    const NEEDLE_THICK = { dx: 0.12, dy: 0.18 };
+
     // 夜間帯（18時〜6時）：二重の弧の間を斜線で埋める
     // 6時間の目盛り（内端は半径24.2）から1空けて内側に置く
     const BAND_IN = 22;
@@ -69,56 +74,33 @@
         }),
         `M${polar(BAND_IN, 90)} L${polar(BAND_OUT, 90)}`,
     ].join(' ');
+
+    // 文字盤とカバーガラスの半径
+    const GLASS_R = 29.6;
 </script>
 
 <div class="center">
-    <svg viewBox="-33 -33 66 66">
+    <!-- 余白なし：表示範囲を文字盤の外周ぴったりにする -->
+    <svg viewBox="{-GLASS_R} {-GLASS_R} {GLASS_R * 2} {GLASS_R * 2}">
         <defs>
-            <!-- ベゼル：金属リング。左上から光が当たる想定で、上が明るく下が暗い -->
-            <linearGradient id="bezel" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stop-color="#d8d8d8" />
-                <stop offset="0.45" stop-color="#8a8a8a" />
-                <stop offset="1" stop-color="#2a2a2a" />
-            </linearGradient>
-            <!-- ベゼルの内側の縁：外周と逆向きの陰影で、段差に見せる -->
-            <linearGradient id="bezelInner" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stop-color="#1a1a1a" />
-                <stop offset="1" stop-color="#9a9a9a" />
-            </linearGradient>
-
-            <!-- 文字盤：つや消しの黒。周辺はベゼルの影でわずかに暗くなる -->
-            <radialGradient id="dial">
-                <stop offset="0" stop-color="#1c1d1f" />
-                <stop offset="0.85" stop-color="#151617" />
-                <stop offset="1" stop-color="#060606" />
-            </radialGradient>
-
-            <!-- 針：白い塗装。軸方向にわずかな陰影 -->
-            <linearGradient id="needle" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0" stop-color="#cfcfcf" />
-                <stop offset="0.5" stop-color="#ffffff" />
-                <stop offset="1" stop-color="#bdbdbd" />
-            </linearGradient>
+            <!--
+                ガラス面の黒い塗装の影：ガラスは針より文字盤から離れているので、
+                針の影よりも大きくずれて、ぼけて落ちる
+            -->
+            <filter id="paintShadow" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="0.6" />
+            </filter>
 
             <!-- 針の影：文字盤から少し浮いている -->
             <filter id="shadow" x="-50%" y="-50%" width="200%" height="200%">
                 <feDropShadow dx="0.3" dy="0.5" stdDeviation="0.35" flood-color="#000" flood-opacity="0.6" />
             </filter>
-
-            <!-- カバーガラスの映り込み：左上の大きなぼんやりした反射 -->
-            <radialGradient id="glass" cx="0.3" cy="0.2" r="0.6">
-                <stop offset="0" stop-color="#fff" stop-opacity="0.09" />
-                <stop offset="0.6" stop-color="#fff" stop-opacity="0.02" />
-                <stop offset="1" stop-color="#fff" stop-opacity="0" />
-            </radialGradient>
         </defs>
 
-        <!-- ベゼル -->
-        <circle r="32" fill="url(#bezel)" />
-        <circle r="30.2" fill="url(#bezelInner)" />
 
+        <!-- 平面のパーツの組み合わせ：陰影は左上からの光による針と黒い塗装の影だけ -->
         <!-- 文字盤 -->
-        <circle r="29.6" fill="url(#dial)" />
+        <circle r={GLASS_R} fill="#18191a" />
 
         <!-- 印刷された目盛りと夜間帯 -->
         <g class="print">
@@ -128,25 +110,33 @@
         </g>
 
         <!--
+            黒い塗装の影は文字盤に落ちる。針はその上を通るので、針より先に描く。
+            針の影（ずれ小）と塗装の影（ずれ大）の差で、塗装が針より手前のガラス面にあることを見せる
+        -->
+        <circle cx="0.8" cy="1.3" r="5.5" fill="#000" opacity="0.6" filter="url(#paintShadow)" />
+
+        <!--
             針：電車の速度計にならい、まっすぐな細い棒。尾は出さない。
-            根元はカバーガラスの黒い塗装の下に隠れる
+            根元はカバーガラスの黒い塗装の下に隠れる。
+            目盛りは文字盤に印刷された平面だが、針は厚みのある平板として、上面と側面の2色で描く
         -->
         {#if hydrated}
+            <!-- 影の向きが針と一緒に回らないよう、フィルタは回転の外側にかける -->
             <g filter="url(#shadow)">
-                <path
-                    transform="rotate({hourAngle})"
-                    d={needle}
-                    fill="url(#needle)"
-                />
+                <g transform="translate({NEEDLE_THICK.dx} {NEEDLE_THICK.dy}) rotate({hourAngle})">
+                    <path d={needle} fill="#9a9a9a" />
+                </g>
+                <g transform="rotate({hourAngle})">
+                    <path d={needle} fill="#f2f2f2" />
+                </g>
             </g>
         {/if}
 
         <!--
-            カバーガラス：電車の速度計のように、中央は裏から黒く塗って針の軸を隠す。
-            塗装はガラス面にあるので、影は落とさず平らな黒にする。映り込みはその上に重なる
+            前面ガラス：電車の速度計のように、中央は裏から黒く塗って針の軸を隠す。
+            塗装自体は陰影のない平らな黒。影は上で文字盤に落としている
         -->
         <circle r="5.5" fill="#050505" />
-        <circle r="29.6" fill="url(#glass)" />
     </svg>
 </div>
 
