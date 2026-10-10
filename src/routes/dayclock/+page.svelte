@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PanelShadow from '#lib/PanelShadow.svelte';
 	import SubGauge from '#lib/SubGauge.svelte';
 	import { NEEDLE_SHADOW, PAINT_SHADOW } from '#lib/shadow.js';
 
@@ -158,6 +159,9 @@
 			<path d={cross} stroke-width={MAIN_W} stroke={CROSS_COLOR} />
 			<path d={nightBand} stroke-width={SUB_W} opacity="0.7" />
 		</g>
+
+		<!-- 黒いパネルの穴の縁の影：印刷された目盛りの上に落ちる -->
+		<PanelShadow r={GLASS_R} />
 
 		<!--
             黒い塗装の影は文字盤に落ちる。針はその上を通るので、針より先に描く。

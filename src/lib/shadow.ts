@@ -10,3 +10,9 @@ export const NEEDLE_SHADOW = { dx: 0, dy: 0.25, blur: 0.18 };
  * 針の影との比はもとのメインの値（針 0.5 / 塗装 1.3）と同じにする
  */
 export const PAINT_SHADOW = { dx: 0, dy: 0.65, blur: 0.3 };
+
+/**
+ * 黒いパネルの影：文字盤はパネルに開いた穴の奥にあり、穴の縁の影が文字盤に落ちる。
+ * パネルの表面は前面ガラスのすぐ裏にあるとして、塗装の影と同じ値にする
+ */
+export const PANEL_SHADOW = PAINT_SHADOW;

@@ -3,6 +3,7 @@
 	半径 r に縮めて描く。SVG の中に置き、影のフィルタ #shadow / #paintShadow は親の defs にあるメインと共通のものを使う
 -->
 <script lang="ts">
+	import PanelShadow from '#lib/PanelShadow.svelte';
 	import { PAINT_SHADOW } from '#lib/shadow.js';
 
 	interface Tick {
@@ -71,6 +72,8 @@
 		<path d={minorTicks} stroke-width={SUB_W} />
 		<path d={majorTicks} stroke-width={MAIN_W} />
 	</g>
+
+	<PanelShadow {r} />
 
 	<circle
 		cx={PAINT_SHADOW.dx}
