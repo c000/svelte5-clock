@@ -110,8 +110,14 @@
 	const secondTicks = evenTicks(12, 3);
 	const minuteTicks = evenTicks(12, 3);
 
-	// 曜日（右下）：月曜を真上にして1週間で1周。1日ごとに目盛り、月曜だけ主目盛り
-	const weekTicks = evenTicks(7, 7);
+	// 曜日（右下）：月曜を真上にして1週間で1周。1日ごとに目盛り。
+	// 週末の区切りがわかるよう、日曜と月曜の境（月曜の始まり）と金曜と土曜の境（土曜の始まり）を主目盛りにする
+	const MONDAY = 0;
+	const SATURDAY = 5;
+	const weekTicks = evenTicks(7, 7).map((t, i) => ({
+		...t,
+		major: i === MONDAY || i === SATURDAY
+	}));
 	let weekAngle = $derived(((((now.getDay() + 6) % 7) * 24 * 60 + minutes) / (7 * 24 * 60)) * 360);
 
 	// 年の進み（左下）：1月1日を真上にして1年で1周。各月の初日に目盛り、四半期の始まりは主目盛り。
