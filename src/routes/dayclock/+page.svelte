@@ -64,10 +64,11 @@
 		.join(' ');
 
 	// 針：根元から半径18まで細り、その先は目盛りと同じ幅 MAIN_W のまっすぐな棒。
-	// 先端は頂角60°でとがらせ、最も短い5分の目盛りの内端にちょうど触れるところまで届かせる
+	// 1時間の目盛りの内端（目盛りに重なり始める位置）から細くなり始め、
+	// 最も短い5分の目盛りの内端にちょうど触れるところでとがる
 	const h = MAIN_W / 2;
 	const NEEDLE_TIP = round(SCALE_R - tickLen(1) + 0.0);
-	const NEEDLE_SHAFT = round(NEEDLE_TIP - h / Math.tan((30 * Math.PI) / 180));
+	const NEEDLE_SHAFT = round(SCALE_R - tickLen(0));
 	const needle = `M0.45,0 L${h},-18 L${h},-${NEEDLE_SHAFT} L0,-${NEEDLE_TIP} L-${h},-${NEEDLE_SHAFT} L-${h},-18 L-0.45,0 Z`;
 
 	// 針は厚みのある平板。真上からの光で、下側に板の側面が細く見える。

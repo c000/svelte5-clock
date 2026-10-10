@@ -53,11 +53,12 @@
 			.join(' ')
 	);
 
-	// 針：主目盛りと同じ幅のまっすぐな棒。先端は頂角60°で、短い目盛りの内端に触れるところまで
+	// 針：主目盛りと同じ幅のまっすぐな棒。メインと同じく、主目盛りの内端から細くなり始め、
+	// 短い目盛りの内端に触れるところでとがる
 	let needle = $derived.by(() => {
 		const h = MAIN_W / 2;
 		const tip = round(scaleR - minorLen);
-		const shaft = round(tip - h / Math.tan((30 * Math.PI) / 180));
+		const shaft = round(scaleR - majorLen);
 		return `M${h},0 L${h},-${shaft} L0,-${tip} L-${h},-${shaft} L-${h},0 Z`;
 	});
 
