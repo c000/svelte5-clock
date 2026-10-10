@@ -28,25 +28,33 @@
         return `${round(r * Math.sin(rad))},${round(-r * Math.cos(rad))}`;
     }
 
-    // 目盛り：最小5分。長さと太さで階層を表す
-    // （6時間 > 1時間 > 30分 > 15分 > 5分）。太さごとに別の path にまとめる
-    const SCALE_R = 28;
+    // 目盛り：最小5分。長さで階層を表す（6時間 > 1時間 > 30分 > 15分 > 5分）。
+    // 1時間・6時間の目盛りは針の先端と同じ幅にして、針が重なったときに一致を見やすくする。
+    // 30分以下の補助目盛りは細くする
+    const SCALE_R = 28.4;
+    const MAIN_W = 0.5;
+    const SUB_W = 0.1;
+    const tickLen = (i: number) =>
+        i % 72 === 0 ? 4.2 : i % 12 === 0 ? 3 : i % 6 === 0 ? 1.8 : i % 3 === 0 ? 1.4 : 1;
     const tickPath = (filter: (i: number) => boolean) =>
         Array.from({ length: 24 * 12 }, (_, i) => i)
             .filter(filter)
-            .map((i) => {
-                const len = i % 72 === 0 ? 4 : i % 12 === 0 ? 3 : i % 6 === 0 ? 1.4 : i % 3 === 0 ? 1 : 0.6;
-                return `M${polar(SCALE_R, i * 1.25)} L${polar(SCALE_R - len, i * 1.25)}`;
-            })
+            .map((i) => `M${polar(SCALE_R, i * 1.25)} L${polar(SCALE_R - tickLen(i), i * 1.25)}`)
             .join(' ');
-    const minorTicks = tickPath((i) => i % 12 !== 0);
-    const hourTicks = tickPath((i) => i % 12 === 0 && i % 72 !== 0);
-    const quarterTicks = tickPath((i) => i % 72 === 0);
+    const subTicks = tickPath((i) => i % 12 !== 0);
+    const mainTicks = tickPath((i) => i % 12 === 0);
+
+    // 針：根元から半径18まで細り、その先は目盛りと同じ幅 MAIN_W のまっすぐな棒。
+    // 先端は頂角60°でとがらせ、最も短い5分の目盛りの内端にちょうど触れるところまで届かせる
+    const h = MAIN_W / 2;
+    const NEEDLE_TIP = round(SCALE_R - tickLen(1) + 0.0);
+    const NEEDLE_SHAFT = round(NEEDLE_TIP - h / Math.tan((30 * Math.PI) / 180));
+    const needle = `M0.45,0 L${h},-18 L${h},-${NEEDLE_SHAFT} L0,-${NEEDLE_TIP} L-${h},-${NEEDLE_SHAFT} L-${h},-18 L-0.45,0 Z`;
 
     // 夜間帯（18時〜6時）：二重の弧の間を斜線で埋める
-    // 1時間の目盛り（内端は半径24）とぶつからないよう、内側に置く
-    const BAND_IN = 21.8;
-    const BAND_OUT = 23;
+    // 6時間の目盛り（内端は半径24.2）から1空けて内側に置く
+    const BAND_IN = 22;
+    const BAND_OUT = 23.2;
     const nightBand = [
         `M${polar(BAND_IN, 270)} A${BAND_IN},${BAND_IN} 0 0 1 ${polar(BAND_IN, 90)}`,
         `M${polar(BAND_OUT, 270)} A${BAND_OUT},${BAND_OUT} 0 0 1 ${polar(BAND_OUT, 90)}`,
@@ -88,16 +96,9 @@
                 <stop offset="1" stop-color="#bdbdbd" />
             </linearGradient>
 
-            <!-- 軸のキャップ：ドーム状の黒い樹脂。左上にハイライト -->
-            <radialGradient id="hub" cx="0.35" cy="0.3" r="0.75">
-                <stop offset="0" stop-color="#6a6a6a" />
-                <stop offset="0.4" stop-color="#2a2a2a" />
-                <stop offset="1" stop-color="#0a0a0a" />
-            </radialGradient>
-
-            <!-- 針とキャップの影：文字盤から少し浮いている -->
+            <!-- 針の影：文字盤から少し浮いている -->
             <filter id="shadow" x="-50%" y="-50%" width="200%" height="200%">
-                <feDropShadow dx="0.5" dy="0.8" stdDeviation="0.5" flood-color="#000" flood-opacity="0.7" />
+                <feDropShadow dx="0.3" dy="0.5" stdDeviation="0.35" flood-color="#000" flood-opacity="0.6" />
             </filter>
 
             <!-- カバーガラスの映り込み：左上の大きなぼんやりした反射 -->
@@ -117,27 +118,28 @@
 
         <!-- 印刷された目盛りと夜間帯 -->
         <g class="print">
-            <path d={minorTicks} stroke-width="0.18" />
-            <path d={hourTicks} stroke-width="0.45" />
-            <path d={quarterTicks} stroke-width="0.7" />
-            <path d={nightBand} stroke-width="0.15" opacity="0.6" />
+            <path d={subTicks} stroke-width={SUB_W} />
+            <path d={mainTicks} stroke-width={MAIN_W} />
+            <path d={nightBand} stroke-width={SUB_W} opacity="0.7" />
         </g>
 
         <!--
-            針：電車の速度計にならい、まっすぐな細い棒がわずかに細って先端でとがる形。尾は出さない。
-            根元はキャップの下に隠れる
+            針：電車の速度計にならい、まっすぐな細い棒。尾は出さない。
+            根元はカバーガラスの黒い塗装の下に隠れる
         -->
         <g filter="url(#shadow)">
             <path
                 transform="rotate({hourAngle})"
-                d="M0.55,0 L0.35,-24 L0,-25.5 L-0.35,-24 L-0.55,0 Z"
+                d={needle}
                 fill="url(#needle)"
             />
-            <!-- 軸のキャップ：速度計らしく大きめの丸 -->
-            <circle r="3" fill="url(#hub)" />
         </g>
 
-        <!-- カバーガラス -->
+        <!--
+            カバーガラス：電車の速度計のように、中央は裏から黒く塗って針の軸を隠す。
+            塗装はガラス面にあるので、影は落とさず平らな黒にする。映り込みはその上に重なる
+        -->
+        <circle r="5.5" fill="#050505" />
         <circle r="29.6" fill="url(#glass)" />
     </svg>
 </div>
