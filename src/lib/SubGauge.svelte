@@ -1,8 +1,10 @@
 <!--
 	四隅のサブ計器。メインと同じ構成（文字盤・印刷された目盛り・厚みのある平板の針・前面ガラスの黒い塗装）を
-	半径 r に縮めて描く。SVG の中に置き、影のフィルタ #subShadow / #subPaintShadow は親の defs にあるものを使う
+	半径 r に縮めて描く。SVG の中に置き、影のフィルタ #shadow / #paintShadow は親の defs にあるメインと共通のものを使う
 -->
 <script lang="ts">
+	import { PAINT_SHADOW } from '#lib/shadow.js';
+
 	interface Tick {
 		/** 真上を0°として時計回りの角度 */
 		deg: number;
@@ -59,7 +61,7 @@
 	});
 
 	// 針の厚み（側面）のずれ。メインより小さくする
-	const THICK = { dx: 0.06, dy: 0.09 };
+	const THICK = { dx: 0, dy: 0.09 };
 </script>
 
 <g transform="translate({cx} {cy})">
@@ -71,16 +73,16 @@
 	</g>
 
 	<circle
-		cx={paintR * 0.15}
-		cy={paintR * 0.25}
+		cx={PAINT_SHADOW.dx}
+		cy={PAINT_SHADOW.dy}
 		r={paintR}
 		fill="#000"
 		opacity="0.6"
-		filter="url(#subPaintShadow)"
+		filter="url(#paintShadow)"
 	/>
 
 	{#if angle !== null}
-		<g filter="url(#subShadow)">
+		<g filter="url(#shadow)">
 			<g transform="translate({THICK.dx} {THICK.dy}) rotate({angle})">
 				<path d={needle} fill="#9a9a9a" />
 			</g>

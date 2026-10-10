@@ -1,5 +1,6 @@
 <script lang="ts">
 	import SubGauge from '#lib/SubGauge.svelte';
+	import { NEEDLE_SHADOW, PAINT_SHADOW } from '#lib/shadow.js';
 
 	// 現在時刻。rAF で毎フレーム確認するが、更新するのは分が変わったときだけ。
 	// 秒は別の $state に分け、同じ値の代入では $state は変化しないので、秒針の描き直しは1秒に1回、
@@ -68,9 +69,9 @@
 	const NEEDLE_SHAFT = round(NEEDLE_TIP - h / Math.tan((30 * Math.PI) / 180));
 	const needle = `M0.45,0 L${h},-18 L${h},-${NEEDLE_SHAFT} L0,-${NEEDLE_TIP} L-${h},-${NEEDLE_SHAFT} L-${h},-18 L-0.45,0 Z`;
 
-	// 針は厚みのある平板。左上からの光で、右下側に板の側面が細く見える。
-	// 側面は上面を右下へ少しずらした暗い色の同じ形で表す（ずれは画面上の向きで固定）
-	const NEEDLE_THICK = { dx: 0.12, dy: 0.18 };
+	// 針は厚みのある平板。真上からの光で、下側に板の側面が細く見える。
+	// 側面は上面を下へ少しずらした暗い色の同じ形で表す（ずれは画面上の向きで固定）
+	const NEEDLE_THICK = { dx: 0, dy: 0.18 };
 
 	// 夜間帯（18時〜6時）：二重の弧の間を斜線で埋める
 	// 1時間の目盛り（内端は半径25.4）から少し空けて内側に置く。十字の線は帯を横切る
@@ -129,40 +130,24 @@
 	<svg viewBox="{-GLASS_R} {-GLASS_R} {GLASS_R * 2} {GLASS_R * 2}">
 		<defs>
 			<!--
-                ガラス面の黒い塗装の影：ガラスは針より文字盤から離れているので、
-                針の影よりも大きくずれて、ぼけて落ちる
-            -->
+				影のフィルタはメインとサブ計器で共通。ずれとぼけは #lib/shadow の値を使う。
+				黒い塗装の影はずれを円の位置で表すので、ここではぼかしだけ
+			-->
 			<filter id="paintShadow" x="-50%" y="-50%" width="200%" height="200%">
-				<feGaussianBlur stdDeviation="0.6" />
+				<feGaussianBlur stdDeviation={PAINT_SHADOW.blur} />
 			</filter>
-
-			<!-- 針の影：文字盤から少し浮いている -->
 			<filter id="shadow" x="-50%" y="-50%" width="200%" height="200%">
 				<feDropShadow
-					dx="0.3"
-					dy="0.5"
-					stdDeviation="0.35"
+					dx={NEEDLE_SHADOW.dx}
+					dy={NEEDLE_SHADOW.dy}
+					stdDeviation={NEEDLE_SHADOW.blur}
 					flood-color="#000"
 					flood-opacity="0.6"
 				/>
-			</filter>
-
-			<!-- サブ計器用の影：メインと同じ向きで、大きさに合わせて小さくする -->
-			<filter id="subShadow" x="-50%" y="-50%" width="200%" height="200%">
-				<feDropShadow
-					dx="0.15"
-					dy="0.25"
-					stdDeviation="0.18"
-					flood-color="#000"
-					flood-opacity="0.6"
-				/>
-			</filter>
-			<filter id="subPaintShadow" x="-50%" y="-50%" width="200%" height="200%">
-				<feGaussianBlur stdDeviation="0.3" />
 			</filter>
 		</defs>
 
-		<!-- 平面のパーツの組み合わせ：陰影は左上からの光による針と黒い塗装の影だけ -->
+		<!-- 平面のパーツの組み合わせ：陰影は真上からの光による針と黒い塗装の影だけ -->
 		<!-- 文字盤 -->
 		<circle r={GLASS_R} fill="#18191a" />
 
@@ -178,7 +163,14 @@
             黒い塗装の影は文字盤に落ちる。針はその上を通るので、針より先に描く。
             針の影（ずれ小）と塗装の影（ずれ大）の差で、塗装が針より手前のガラス面にあることを見せる
         -->
-		<circle cx="0.8" cy="1.3" r={PAINT_R} fill="#000" opacity="0.6" filter="url(#paintShadow)" />
+		<circle
+			cx={PAINT_SHADOW.dx}
+			cy={PAINT_SHADOW.dy}
+			r={PAINT_R}
+			fill="#000"
+			opacity="0.6"
+			filter="url(#paintShadow)"
+		/>
 
 		<!--
             針：電車の速度計にならい、まっすぐな細い棒。尾は出さない。
