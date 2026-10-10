@@ -7,7 +7,11 @@
     };
     let minutes = $state(minuteOfDay());
 
+    // SSR・プリレンダーでは時刻が閲覧時と違うので、針はハイドレーション後（$effect 実行後）に出す
+    let hydrated = $state(false);
+
     $effect(() => {
+        hydrated = true;
         let id: number;
         const frame = () => {
             minutes = minuteOfDay();
@@ -127,13 +131,15 @@
             針：電車の速度計にならい、まっすぐな細い棒。尾は出さない。
             根元はカバーガラスの黒い塗装の下に隠れる
         -->
-        <g filter="url(#shadow)">
-            <path
-                transform="rotate({hourAngle})"
-                d={needle}
-                fill="url(#needle)"
-            />
-        </g>
+        {#if hydrated}
+            <g filter="url(#shadow)">
+                <path
+                    transform="rotate({hourAngle})"
+                    d={needle}
+                    fill="url(#needle)"
+                />
+            </g>
+        {/if}
 
         <!--
             カバーガラス：電車の速度計のように、中央は裏から黒く塗って針の軸を隠す。
