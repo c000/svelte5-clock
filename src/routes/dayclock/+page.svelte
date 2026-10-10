@@ -1,11 +1,13 @@
 <script lang="ts">
-	// 0時からの経過分（1分単位）。rAF で毎フレーム計算するが、
-	// 同じ値の代入では $state は変化しないので、針の描き直しは1分に1回だけ
-	const minuteOfDay = () => {
-		const d = new Date();
-		return d.getHours() * 60 + d.getMinutes();
-	};
-	let minutes = $state(minuteOfDay());
+	import SubGauge from '#lib/SubGauge.svelte';
+
+	// 現在時刻。rAF で毎フレーム確認するが、更新するのは分が変わったときだけ。
+	// 秒は別の $state に分け、同じ値の代入では $state は変化しないので、秒針の描き直しは1秒に1回、
+	// それ以外の針の描き直しは1分に1回だけになる
+	const minuteKey = (d: Date) => Math.floor(d.getTime() / 60000);
+	let now = $state(new Date());
+	let second = $state(new Date().getSeconds());
+	let minutes = $derived(now.getHours() * 60 + now.getMinutes());
 
 	// SSR・プリレンダーでは時刻が閲覧時と違うので、針はハイドレーション後（$effect 実行後）に出す
 	let hydrated = $state(false);
@@ -14,7 +16,9 @@
 		hydrated = true;
 		let id: number;
 		const frame = () => {
-			minutes = minuteOfDay();
+			const d = new Date();
+			if (minuteKey(d) !== minuteKey(now)) now = d;
+			second = d.getSeconds();
 			id = requestAnimationFrame(frame);
 		};
 		id = requestAnimationFrame(frame);
@@ -85,6 +89,39 @@
 
 	// 文字盤とカバーガラスの半径
 	const GLASS_R = 29.6;
+
+	// 四隅のサブ計器：メインの円と画面の2辺から GAP だけ離れて収まる最大の円。
+	// 中心 c = GLASS_R - r - GAP として、√2·c = GLASS_R + r + GAP を解く
+	const GAP = 0.4;
+	const SUB_R = round((Math.SQRT2 * GLASS_R - GLASS_R - GAP * (1 + Math.SQRT2)) / (Math.SQRT2 + 1));
+	const SUB_C = round(GLASS_R - SUB_R - GAP);
+
+	const evenTicks = (count: number, majorEvery: number) =>
+		Array.from({ length: count }, (_, i) => ({
+			deg: (i * 360) / count,
+			major: i % majorEvery === 0
+		}));
+
+	// サブ計器の目盛りはメインより控えめにし、数を絞る
+	// 秒（左上）・分（右上）：5ごとに12目盛り、15ごとに主目盛り。針は1秒・1分ごとに進む
+	const secondTicks = evenTicks(12, 3);
+	const minuteTicks = evenTicks(12, 3);
+
+	// 曜日（右下）：月曜を真上にして1週間で1周。1日ごとに目盛り、月曜だけ主目盛り
+	const weekTicks = evenTicks(7, 7);
+	let weekAngle = $derived(((((now.getDay() + 6) % 7) * 24 * 60 + minutes) / (7 * 24 * 60)) * 360);
+
+	// 年の進み（左下）：1月1日を真上にして1年で1周。各月の初日に目盛り、四半期の始まりは主目盛り。
+	// 月の長さは違うので、目盛りの位置はその年の実際の日数から計算する
+	let yearStart = $derived(new Date(now.getFullYear(), 0, 1).getTime());
+	let yearLength = $derived(new Date(now.getFullYear() + 1, 0, 1).getTime() - yearStart);
+	let yearTicks = $derived(
+		Array.from({ length: 12 }, (_, m) => ({
+			deg: ((new Date(now.getFullYear(), m, 1).getTime() - yearStart) / yearLength) * 360,
+			major: m % 3 === 0
+		}))
+	);
+	let yearAngle = $derived(((now.getTime() - yearStart) / yearLength) * 360);
 </script>
 
 <div class="center">
@@ -108,6 +145,20 @@
 					flood-color="#000"
 					flood-opacity="0.6"
 				/>
+			</filter>
+
+			<!-- サブ計器用の影：メインと同じ向きで、大きさに合わせて小さくする -->
+			<filter id="subShadow" x="-50%" y="-50%" width="200%" height="200%">
+				<feDropShadow
+					dx="0.15"
+					dy="0.25"
+					stdDeviation="0.18"
+					flood-color="#000"
+					flood-opacity="0.6"
+				/>
+			</filter>
+			<filter id="subPaintShadow" x="-50%" y="-50%" width="200%" height="200%">
+				<feGaussianBlur stdDeviation="0.3" />
 			</filter>
 		</defs>
 
@@ -151,6 +202,36 @@
             塗装自体は陰影のない平らな黒。影は上で文字盤に落としている
         -->
 		<circle r={PAINT_R} fill="#050505" />
+
+		<!-- 四隅のサブ計器：左上から時計回りに 秒・分・曜日・年 -->
+		<SubGauge
+			cx={-SUB_C}
+			cy={-SUB_C}
+			r={SUB_R}
+			ticks={secondTicks}
+			angle={hydrated ? second * 6 : null}
+		/>
+		<SubGauge
+			cx={SUB_C}
+			cy={-SUB_C}
+			r={SUB_R}
+			ticks={minuteTicks}
+			angle={hydrated ? now.getMinutes() * 6 : null}
+		/>
+		<SubGauge
+			cx={SUB_C}
+			cy={SUB_C}
+			r={SUB_R}
+			ticks={weekTicks}
+			angle={hydrated ? weekAngle : null}
+		/>
+		<SubGauge
+			cx={-SUB_C}
+			cy={SUB_C}
+			r={SUB_R}
+			ticks={yearTicks}
+			angle={hydrated ? yearAngle : null}
+		/>
 	</svg>
 </div>
 
