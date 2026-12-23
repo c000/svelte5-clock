@@ -13,7 +13,13 @@ export default defineConfig({
 
 			// Static site generation: every page is prerendered into build/.
 			// See https://svelte.dev/docs/kit/adapter-static
-			adapter: adapter()
+			adapter: adapter(),
+
+			// GitHub Pages ではリポジトリ名のサブパス（/svelte5-clock）で配信されるので、
+			// ビルド時に環境変数 BASE_PATH で渡す。ローカルでは空のまま
+			paths: {
+				base: (process.env.BASE_PATH ?? '') as '' | `/${string}`
+			}
 		})
 	]
 });
