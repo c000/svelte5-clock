@@ -1,3 +1,5 @@
-<h1>Welcome to SvelteKit</h1>
-<p>Visit <a href="https://svelte.dev/docs/kit">svelte.dev/docs/kit</a> to read the documentation</p>
-<a href="dayclock">dayclock</a>
+<script lang="ts">
+	import DayClock from '#lib/DayClock.svelte';
+</script>
+
+<DayClock />
